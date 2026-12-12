@@ -16,8 +16,8 @@
         "title": "myterm",
         "width": 1280,
         "height": 800,
-        "minWidth": 600,
-        "minHeight": 400,
+        "minWidth": 200,
+        "minHeight": 150,
         "visible": false
       }
     ],
