@@ -100,7 +100,7 @@
   }
   .path {
     font-family: ui-monospace, monospace;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     margin-bottom: 4px;
   }
   pre {
@@ -109,7 +109,7 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 8px 10px;
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--ui-scale));
     line-height: 1.45;
     overflow-x: auto;
     max-height: 40vh;
@@ -128,7 +128,7 @@
     white-space: pre-wrap;
   }
   .small {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   .actions {
     display: flex;

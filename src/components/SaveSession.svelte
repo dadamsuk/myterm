@@ -118,7 +118,7 @@
   }
   .title .faint {
     font-weight: 400;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   label {
     display: flex;
@@ -136,7 +136,7 @@
     width: 70px;
     flex-shrink: 0;
     color: var(--fg-dim);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   label input:not([type="checkbox"]),
   textarea {
@@ -151,7 +151,7 @@
   }
   textarea {
     font-family: var(--mono, monospace);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     resize: vertical;
   }
   label input:focus,
@@ -160,7 +160,7 @@
   }
   .note {
     padding: 4px 14px 6px 94px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.5;
   }
   .warn {
@@ -168,7 +168,7 @@
   }
   .check {
     padding: 8px 14px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     cursor: pointer;
   }
   .actions {
@@ -181,7 +181,7 @@
   }
   .grow {
     flex: 1;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   .danger {
     color: var(--red);

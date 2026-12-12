@@ -283,7 +283,7 @@
   .num {
     width: 9px;
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     color: var(--fg-faint);
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -304,7 +304,7 @@
     border-radius: 5px;
     cursor: pointer;
     color: var(--fg-dim);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   .modes button.on {
     background: var(--selected);
@@ -320,7 +320,7 @@
     align-items: center;
     gap: 6px;
     padding: 10px 6px 4px;
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--fg-faint);
@@ -340,7 +340,7 @@
     color: var(--fg-faint);
     text-transform: none;
     letter-spacing: 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     cursor: pointer;
     max-width: 55%;
     overflow: hidden;
@@ -355,7 +355,7 @@
     background: none;
     border: 0;
     color: var(--fg-faint);
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     line-height: 1;
     padding: 0 4px;
     border-radius: 4px;
@@ -422,7 +422,7 @@
     white-space: nowrap;
   }
   .sess {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     color: var(--fg-faint);
     flex-shrink: 0;
     max-width: 70px;
@@ -431,7 +431,7 @@
     white-space: nowrap;
   }
   .host {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     color: var(--accent);
     opacity: 0.8;
     flex-shrink: 0;
@@ -441,7 +441,7 @@
     white-space: nowrap;
   }
   .folder {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     color: var(--fg-faint);
     flex-shrink: 1;
     max-width: 90px;
@@ -450,7 +450,7 @@
     white-space: nowrap;
   }
   .time {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     color: var(--fg-faint);
     width: 26px;
     text-align: right;
@@ -458,7 +458,7 @@
   }
   .none-row {
     padding: 2px 14px 4px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   .empty {
     padding: 24px 12px;
@@ -467,7 +467,7 @@
   }
   .hosts {
     border-top: 1px solid var(--border);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   .hosts-toggle {
     display: flex;
@@ -520,7 +520,7 @@
     border: 0;
     color: var(--fg-faint);
     cursor: pointer;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     padding: 0 4px;
   }
   .hide:hover {
@@ -531,7 +531,7 @@
     background: none;
     border: 0;
     color: var(--accent);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     padding: 4px 6px 2px;
     cursor: pointer;
   }

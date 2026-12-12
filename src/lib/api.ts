@@ -42,6 +42,7 @@ export interface Config {
   font_family: string;
   font_size: number;
   line_height: number;
+  ui_scale: number;
   theme: Record<string, string>;
   keys: Keys;
   host?: HostEntry[];

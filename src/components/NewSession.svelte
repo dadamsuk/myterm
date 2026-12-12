@@ -284,7 +284,7 @@
     border-radius: 4px;
     cursor: pointer;
     color: var(--fg-dim);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 500;
   }
   .kinds button.on {
@@ -292,7 +292,7 @@
     color: var(--fg);
   }
   .keyhint {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     font-weight: 400;
     margin-left: auto;
   }
@@ -305,7 +305,7 @@
   label span {
     width: 52px;
     color: var(--fg-dim);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   label.on span {
     color: var(--accent);

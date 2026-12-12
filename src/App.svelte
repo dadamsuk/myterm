@@ -45,6 +45,8 @@
     app.config = cfg;
     app.configError = error;
     document.documentElement.style.setProperty("--term-bg", cfg.theme.background ?? "#16181d");
+    const scale = Number.isFinite(cfg.ui_scale) ? Math.min(3, Math.max(0.5, cfg.ui_scale)) : 1;
+    document.documentElement.style.setProperty("--ui-scale", String(scale));
     terminals.applyConfig(cfg);
     if (error) toast(error, true);
   }
@@ -313,7 +315,7 @@
     color: var(--fg);
     padding: 8px 14px;
     border-radius: 8px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     max-width: min(640px, 90vw);
     z-index: 100;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);

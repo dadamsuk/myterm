@@ -85,7 +85,7 @@
   }
   .welcome h1 {
     font-weight: 500;
-    font-size: 22px;
+    font-size: calc(22px * var(--ui-scale));
     color: var(--fg-faint);
     margin: 0;
   }
@@ -106,7 +106,7 @@
     position: absolute;
     top: 10px;
     right: 14px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--fg-dim);
     background: var(--panel-2);
     border: 1px solid var(--border);
@@ -134,7 +134,7 @@
     text-align: center;
   }
   .small {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   .btns {
     display: flex;

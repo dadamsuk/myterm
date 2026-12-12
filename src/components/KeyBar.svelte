@@ -60,7 +60,7 @@
     border-radius: 6px;
     background: var(--panel-2);
     color: var(--fg);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     touch-action: manipulation;
     user-select: none;
   }

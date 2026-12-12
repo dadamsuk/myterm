@@ -129,6 +129,8 @@ pub struct Config {
     pub font_family: String,
     pub font_size: f32,
     pub line_height: f32,
+    /// Size of the text outside the terminal (sidebar, header, dialogs): 1 is normal.
+    pub ui_scale: f32,
     /// xterm.js theme keys (background, foreground, cursor, black, red, ...).
     pub theme: BTreeMap<String, String>,
     pub keys: Keys,
@@ -192,6 +194,7 @@ impl Default for Config {
             },
             font_size: 13.0,
             line_height: 1.1,
+            ui_scale: 1.0,
             theme,
             keys: Keys::default(),
             host_list: None,
@@ -214,6 +217,10 @@ const CONFIG_TEMPLATE: &str = r##"# myterm settings. Changes are picked up autom
 # font_family = "'Cascadia Mono', Consolas, monospace"
 # font_size = 13
 # line_height = 1.1
+
+# Size of the text in the sidebar, header and dialogs, not the terminal
+# (Ctrl+= and Ctrl+- size that). 1 is normal, 1.2 is a fifth larger.
+# ui_scale = 1
 
 # The ssh alias that points at this machine, so it is not added twice.
 # local_alias = "my-laptop"
@@ -343,24 +350,45 @@ fn strip_hidden_hosts(text: &str) -> String {
     s
 }
 
+const HOSTS_HEADER: &str = "\n# Hosts in the sidebar, in this order. Edited by the Hosts dialog; hand\n\
+     # edits work too. name: an ssh destination, e.g. an alias from ~/.ssh/config.\n\
+     # auto_connect = false: connect on first click instead of at start.\n";
+
 fn with_hosts(text: &str, list: &[HostEntry]) -> anyhow::Result<String> {
     let mut doc: toml_edit::DocumentMut = strip_hidden_hosts(text).parse()?;
     // A multi-line list is left to toml_edit.
     doc.remove("hidden_hosts");
+    // Comments that belong above the list: those already there, and the
+    // commented settings template. The template has no keys, so toml_edit
+    // keeps it as the document's trailing text, which prints after every
+    // table: a setting uncommented there would belong to the last [[host]].
+    let mut above = doc
+        .get("host")
+        .and_then(|h| h.as_array_of_tables())
+        .and_then(|a| a.get(0))
+        .and_then(|t| t.decor().prefix())
+        .and_then(|p| p.as_str())
+        .unwrap_or("")
+        .replace(HOSTS_HEADER, "")
+        .replace(HOSTS_HEADER.trim_start_matches('\n'), "");
+    let trailing = doc.trailing().as_str().unwrap_or("").to_string();
+    if trailing.contains("# myterm settings.") {
+        above.push_str(&trailing);
+        doc.set_trailing("");
+    }
     doc.remove("host");
     if list.is_empty() {
         // An empty list must still exist, or the next start would re-import.
         doc["host"] = toml_edit::value(toml_edit::Array::new());
+        if let Some(mut k) = doc.as_table_mut().key_mut("host") {
+            k.leaf_decor_mut().set_prefix(above);
+        }
     } else {
         let mut arr = toml_edit::ArrayOfTables::new();
         for (i, h) in list.iter().enumerate() {
             let mut t = toml_edit::Table::new();
             if i == 0 {
-                t.decor_mut().set_prefix(
-                    "\n# Hosts in the sidebar, in this order. Edited by the Hosts dialog; hand\n\
-                     # edits work too. name: an ssh destination, e.g. an alias from ~/.ssh/config.\n\
-                     # auto_connect = false: connect on first click instead of at start.\n",
-                );
+                t.decor_mut().set_prefix(format!("{above}{HOSTS_HEADER}"));
             }
             t["name"] = toml_edit::value(h.name.clone());
             t["auto_connect"] = toml_edit::value(h.auto_connect);
@@ -601,6 +629,26 @@ mouse = false
         assert_eq!(toml::from_str::<Config>(&text).unwrap().host_list, Some(vec![]));
         // The template itself parses, with no list yet.
         assert!(toml::from_str::<Config>(CONFIG_TEMPLATE).unwrap().host_list.is_none());
+    }
+
+    #[test]
+    fn hosts_go_below_the_template() {
+        let e = |n: &str| HostEntry { name: n.into(), auto_connect: true };
+        let text = with_hosts(CONFIG_TEMPLATE, &[e("local"), e("intra")]).unwrap();
+        // Rewriting keeps one copy of the template and of the header.
+        let text = with_hosts(&text, &[e("local"), e("intra")]).unwrap();
+        assert_eq!(text.matches("# myterm settings.").count(), 1);
+        assert_eq!(text.matches("Edited by the Hosts dialog").count(), 1);
+        assert!(text.find("# ui_scale").unwrap() < text.find("[[host]]").unwrap());
+        // A setting uncommented in the template is a top-level one.
+        let c: Config = toml::from_str(&text.replace("# ui_scale = 1", "ui_scale = 1.5")).unwrap();
+        assert_eq!(c.ui_scale, 1.5);
+        assert_eq!(c.host_list.unwrap().len(), 2);
+        // A file written before this fix, template after the list, is repaired.
+        let old = format!("{HOSTS_HEADER}[[host]]\nname = \"local\"\nauto_connect = true\n{CONFIG_TEMPLATE}");
+        let text = with_hosts(&old, &[e("local")]).unwrap();
+        assert!(text.find("# ui_scale").unwrap() < text.find("[[host]]").unwrap());
+        assert_eq!(text.matches("# myterm settings.").count(), 1);
     }
 
     #[test]
