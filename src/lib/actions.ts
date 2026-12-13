@@ -108,7 +108,7 @@ export async function createSession(
   host: string,
   dir: string,
   name: string,
-  kind: "claude" | "shell",
+  kind: "claude" | "shell" | "cygwin",
 ): Promise<string | undefined> {
   const h = hostInfo(host);
   if (!h) {
@@ -147,7 +147,7 @@ export async function createSession(
         host,
         slug,
         display_name: name,
-        kind,
+        kind: kind === "claude" ? "claude" : "shell",
         cwd: dir,
         state: null,
         state_at: 0,

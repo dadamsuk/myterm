@@ -692,6 +692,8 @@ impl App {
             } else {
                 format!("claude --rc \"{}\"", name.replace('"', ""))
             };
+        } else if kind == "cygwin" {
+            input += config::CYGWIN;
         }
         if !input.is_empty() {
             input.push('\r');
@@ -711,7 +713,7 @@ impl App {
             host: host.to_string(),
             name: name.to_string(),
             dir: dir.to_string(),
-            kind: kind.to_string(),
+            kind: if kind == "claude" { "claude" } else { "shell" }.to_string(),
             created: now_secs(),
             ended: false,
             state: None,

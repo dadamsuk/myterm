@@ -212,6 +212,9 @@ impl Default for Config {
     }
 }
 
+/// Typed into a Windows shell for the "cygwin" kind of new session.
+pub const CYGWIN: &str = r"C:\cygwin64\Cygwin.bat";
+
 const CONFIG_TEMPLATE: &str = r##"# myterm settings. Changes are picked up automatically.
 
 # font_family = "'Cascadia Mono', Consolas, monospace"

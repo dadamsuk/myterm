@@ -213,7 +213,7 @@ Enter creates the session and attaches.
 
 In Machine mode each reachable host heading has a **+** button that opens this flow with that host chosen, the folder set to `~` and only that host's folders offered; Enter in the folder field creates at once.
 
-The form has a Claude / Shell choice (Alt+C / Alt+S). Shell runs nothing. The choice is remembered for the next time the form opens from **+**. New sessions and windows are named after the Name field (`new-session -n`, `new-window -n`).
+The form has a Claude / Shell choice (Alt+C / Alt+S). Shell runs nothing. On a Windows host there is a third choice, Cygwin (Alt+L), which types `C:\cygwin64\Cygwin.bat` into the shell; it is not remembered. The choice is remembered for the next time the form opens from **+**. New sessions and windows are named after the Name field (`new-session -n`, `new-window -n`).
 
 ### 6.6 Keys
 
