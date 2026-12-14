@@ -84,7 +84,7 @@ impl Sess {
         self.resize(cols, rows)
     }
 
-    fn info(&self) -> KSession {
+    fn info(&self, procs: &Procs) -> KSession {
         let (state, state_at) = read_state(&self.id);
         KSession {
             id: self.id.clone(),
@@ -96,8 +96,41 @@ impl Sess {
             attached: self.attached.load(Ordering::SeqCst),
             state,
             state_at,
+            busy: procs.busy(self.con.pid),
         }
     }
+}
+
+/// Process tree snapshot: (pid, parent pid, exe name).
+struct Procs(Vec<(u32, u32, String)>);
+
+impl Procs {
+    /// A child of the session's shell, other than console hosts, means the
+    /// shell is running something rather than sitting at its prompt.
+    fn busy(&self, shell: u32) -> Option<String> {
+        self.0
+            .iter()
+            .filter(|(pid, ppid, name)| {
+                *ppid == shell && *pid != shell && !name.eq_ignore_ascii_case("conhost.exe")
+                    && !name.eq_ignore_ascii_case("OpenConsole.exe")
+            })
+            .find_map(|(_, _, name)| crate::tmux::busy_command(name))
+    }
+}
+
+/// Snapshots are reused for a few seconds: every connected UI lists once a
+/// second, and "busy" doesn't need to be that fresh.
+fn procs() -> Arc<Procs> {
+    static CACHE: Mutex<Option<(std::time::Instant, Arc<Procs>)>> = Mutex::new(None);
+    let mut c = CACHE.lock().unwrap();
+    if let Some((at, p)) = c.as_ref() {
+        if at.elapsed() < Duration::from_secs(5) {
+            return p.clone();
+        }
+    }
+    let p = Arc::new(Procs(winsec::process_list()));
+    *c = Some((std::time::Instant::now(), p.clone()));
+    p
 }
 
 /// Attention state written by the Claude hook (hooks.rs HOOK_CMD), keyed by MYTERM_SESSION.
@@ -259,7 +292,8 @@ fn dispatch(k: &Arc<Keeper>, op: &str, req: &Value) -> Result<(Value, After)> {
     let v = match op {
         "hello" => json!({ "hello": hello() }),
         "list" => {
-            let list: Vec<KSession> = k.sessions.lock().unwrap().iter().map(|s| s.info()).collect();
+            let p = procs();
+            let list: Vec<KSession> = k.sessions.lock().unwrap().iter().map(|s| s.info(&p)).collect();
             json!({ "sessions": list })
         }
         "create" => json!({ "id": k.create(req)? }),
@@ -510,5 +544,33 @@ async fn serve() -> Result<()> {
                 log(format!("connection: {e:#}"));
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod busy_tests {
+    use super::*;
+
+    #[test]
+    fn child_of_the_shell_is_busy() {
+        let p = Procs(vec![
+            (10, 1, "pwsh.exe".into()),
+            (11, 10, "conhost.exe".into()),
+            (12, 20, "vim.exe".into()),
+        ]);
+        assert_eq!(p.busy(10), None);
+        let mut q = p.0.clone();
+        q.push((13, 10, "npm.exe".into()));
+        assert_eq!(Procs(q).busy(10).as_deref(), Some("npm"));
+    }
+
+    #[test]
+    fn snapshot_sees_a_real_child() {
+        let mut c = std::process::Command::new("cmd").args(["/c", "ping -n 3 127.0.0.1 >nul"]).spawn().unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        let p = Procs(winsec::process_list());
+        let got = p.busy(c.id());
+        let _ = c.kill();
+        assert_eq!(got.as_deref(), Some("PING"), "{:?}", p.0.iter().filter(|x| x.1 == c.id()).collect::<Vec<_>>());
     }
 }

@@ -138,14 +138,17 @@ export function rowDot(r: Row): string {
   if (st === "permission") return "permission";
   if (st === "done" && rowNeedsAttention(r)) return "done";
   if (st === "working") return "working";
+  if (rowBusy(r)) return "running";
   // Any other Claude window: a quiet ring, so Claude rows stand out from shells.
   return rowKind(r) === "claude" ? "idle" : "none";
 }
 
 const rowKind = (r: Row) => (r.w ? r.w.kind : r.s.kind);
+export const rowBusy = (r: Row) => (r.w ? r.w.busy : r.s.busy) ?? null;
 
 /** Words for a row's status, for hover text. */
 export function rowStatusText(r: Row): string {
+  if (rowDot(r) === "running") return `Running: ${rowBusy(r)}`;
   if (rowKind(r) !== "claude") return "";
   switch (rowDot(r)) {
     case "permission":

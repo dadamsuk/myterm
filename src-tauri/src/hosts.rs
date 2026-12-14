@@ -97,6 +97,7 @@ impl Ephemeral {
             persistent: false,
             ephemeral_id: Some(self.id),
             ended: self.ended,
+            busy: None,
             windows: vec![],
         }
     }
@@ -960,6 +961,7 @@ fn keeper_session(host: &str, k: &KSession) -> Session {
         persistent: true,
         ephemeral_id: None,
         ended: false,
+        busy: k.busy.clone(),
         windows: vec![],
     }
 }

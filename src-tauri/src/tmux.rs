@@ -99,6 +99,9 @@ pub struct Session {
     pub persistent: bool,
     pub ephemeral_id: Option<u64>,
     pub ended: bool,
+    /// The program running in the foreground instead of the shell's prompt
+    /// (see `busy_command`); for tmux sessions, that of the current window.
+    pub busy: Option<String>,
     /// tmux windows, ordered by index. Empty for ephemeral sessions.
     pub windows: Vec<Window>,
 }
@@ -115,6 +118,8 @@ pub struct Window {
     pub cwd: String,
     pub state: Option<String>,
     pub state_at: i64,
+    /// The first non-shell foreground program among its panes.
+    pub busy: Option<String>,
 }
 
 /// Picks the state to show for a group of panes or windows: a permission
@@ -140,6 +145,25 @@ pub fn looks_like_claude(cmd: &str) -> bool {
         let parts: Vec<&str> = c.split('.').collect();
         parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|ch| ch.is_ascii_digit()))
     }
+}
+
+/// Shells whose name in the foreground means the pane is at its prompt.
+const SHELLS: &[&str] = &[
+    "sh", "bash", "zsh", "fish", "dash", "ksh", "mksh", "tcsh", "csh", "ash", "nu", "elvish", "xonsh", "pwsh",
+    "powershell", "cmd", "login",
+];
+
+/// The foreground program when it is not a shell at its prompt nor Claude
+/// Code (whose own state the hooks show), else None. `cmd` is tmux's
+/// `pane_current_command` or a Windows exe name.
+pub fn busy_command(cmd: &str) -> Option<String> {
+    let c = cmd.trim().trim_start_matches('-');
+    let base = c.strip_suffix(".exe").or_else(|| c.strip_suffix(".EXE")).unwrap_or(c);
+    let lower = base.to_ascii_lowercase();
+    if base.is_empty() || SHELLS.contains(&lower.as_str()) || looks_like_claude(&lower) {
+        return None;
+    }
+    Some(base.to_string())
 }
 
 pub enum ListResult {
@@ -188,6 +212,7 @@ pub fn parse_list(host: &str, code: i32, out: &str) -> ListResult {
                         persistent: true,
                         ephemeral_id: None,
                         ended: false,
+                        busy: None,
                         windows: vec![],
                     },
                     vec![],
@@ -210,10 +235,12 @@ pub fn parse_list(host: &str, code: i32, out: &str) -> ListResult {
                 index: num(f[11]) as u32,
                 name: f[14].to_string(),
                 active: f[12].trim() == "1",
-                kind,
+                kind: kind.clone(),
                 cwd: f[3].to_string(),
                 state,
                 state_at: num(f[9]),
+                // Claude installed through npm runs as `node`.
+                busy: busy_command(f[4]).filter(|c| !(kind == "claude" && c == "node")),
             },
             pane_active: f[13].trim() == "1",
         });
@@ -236,11 +263,13 @@ pub fn parse_list(host: &str, code: i32, out: &str) -> ListResult {
                     w.kind = "claude".into();
                 }
                 (w.state, w.state_at) = pick_state(ps.iter().map(|p| (&p.win.state, p.win.state_at)));
+                w.busy = ps.iter().find_map(|p| p.win.busy.clone());
                 s.windows.push(w);
             }
             s.windows.sort_by_key(|w| w.index);
             let main = s.windows.iter().find(|w| w.active).unwrap_or(&s.windows[0]);
             s.cwd = main.cwd.clone();
+            s.busy = main.busy.clone();
             s.kind = if s.windows.iter().any(|w| w.kind == "claude") { "claude".into() } else { "shell".into() };
             (s.state, s.state_at) = pick_state(s.windows.iter().map(|w| (&w.state, w.state_at)));
             s
@@ -388,6 +417,15 @@ mod tests {
     }
 
     #[test]
+    fn busy_detection() {
+        for idle in ["zsh", "-bash", "pwsh.exe", "cmd.exe", "claude", "2.1.3", ""] {
+            assert_eq!(busy_command(idle), None, "{idle}");
+        }
+        assert_eq!(busy_command("vim").as_deref(), Some("vim"));
+        assert_eq!(busy_command("npm.exe").as_deref(), Some("npm"));
+    }
+
+    #[test]
     fn list_parsing() {
         // web: window @1 (two panes, one waiting for permission), window @2 active.
         let out = "\
@@ -410,6 +448,10 @@ sh\t\t\t/tmp\tzsh\t5\t0\t0\t\t\t@3\t0\t1\t1\tzsh";
         assert_eq!(s[1].display_name, "sh");
         assert_eq!(s[1].kind, "shell");
         assert_eq!(s[1].windows.len(), 1);
+        assert_eq!(s[0].windows[0].busy, None);
+        assert_eq!(s[0].windows[1].busy.as_deref(), Some("tail"));
+        assert_eq!(s[0].busy.as_deref(), Some("tail"));
+        assert_eq!(s[1].busy, None);
         assert!(matches!(parse_list("h", 1, "no server running on /tmp/x"), ListResult::Sessions(v) if v.is_empty()));
     }
 

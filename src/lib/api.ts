@@ -93,6 +93,8 @@ export interface Session {
   persistent: boolean;
   ephemeral_id: number | null;
   ended: boolean;
+  /** The program running in place of the shell's prompt, if any (not Claude). */
+  busy: string | null;
   /** tmux windows ordered by index; empty for ephemeral sessions. */
   windows: Window[];
 }
@@ -108,6 +110,8 @@ export interface Window {
   cwd: string;
   state: "working" | "permission" | "done" | null;
   state_at: number;
+  /** The program running in place of the shell's prompt, if any (not Claude). */
+  busy: string | null;
 }
 
 export interface Snapshot {

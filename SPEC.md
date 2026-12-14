@@ -173,6 +173,8 @@ Slug rules: lower-cased display name, anything outside `[a-z0-9_-]` replaced by 
 
 Rows are tmux windows (5.2.1). Row contents: state dot, window name, session tag (only on hosts with several tmux sessions), host tag, folder basename, relative last-used time. Within a host, rows follow tmux order: session, then window index. Ephemeral and unreachable rows are visually distinct.
 
+Where no Claude state (8.1) applies, the dot also shows whether the shell is at its prompt or running something: a small grey square while a program other than the shell (or Claude) is in the foreground, named in the row's hover text ("Running: npm"). On tmux hosts this is `pane_current_command` from the normal poll (a window counts as running when any of its panes is; `node` in a Claude window counts as Claude). On keeper hosts it is a child process of the session's shell, other than a console host; the keeper takes one process snapshot for all sessions and reuses it for 5 seconds. Ephemeral sessions show nothing.
+
 Toggle modes:
 
 | Mode | Order |
@@ -383,7 +385,7 @@ The keeper creates the first pipe instance with `FILE_FLAG_FIRST_PIPE_INSTANCE`,
 
 | Request | Effect |
 |---|---|
-| `list` | Every session: id, display name, kind, cwd, state, created, last attached, attached client count, exit status if ended |
+| `list` | Every session: id, display name, kind, cwd, state, created, last attached, attached client count, exit status if ended, and the program the shell is running (`busy`, 6.2) |
 | `create {name, kind, cwd, cols, rows}` | Starts the default shell (or `local_shell`) in a ConPTY in `cwd`; for `claude` runs `claude --rc "<name>"`. Passes the session id in `MYTERM_SESSION` for the hooks |
 | `rename {id, name}` / `kill {id}` | As for tmux windows (6.2) |
 | `attach {id, cols, rows}` | Output and input stream, plus resize frames |

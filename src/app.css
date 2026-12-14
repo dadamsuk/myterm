@@ -243,6 +243,11 @@ kbd {
   border: 1.5px solid var(--fg-faint);
 }
 
+.dot.running {
+  background: var(--st-idle);
+  border-radius: 2px;
+}
+
 .dot.none {
   background: transparent;
 }

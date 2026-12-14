@@ -157,6 +157,7 @@ export async function createSession(
         persistent: true,
         ephemeral_id: null,
         ended: false,
+        busy: null,
         windows: [],
       } as Session);
     terminals.open(s);

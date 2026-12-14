@@ -40,6 +40,10 @@ pub struct KSession {
     pub attached: u32,
     pub state: Option<String>,
     pub state_at: i64,
+    /// The program the shell is running instead of sitting at its prompt.
+    /// Absent from keepers older than this field.
+    #[serde(default)]
+    pub busy: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
