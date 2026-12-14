@@ -81,11 +81,11 @@
     cursor: default;
   }
   kbd {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
   }
   .note {
     padding: 6px 10px 4px;
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     color: var(--fg-faint);
     border-top: 1px solid var(--border);
     margin-top: 4px;

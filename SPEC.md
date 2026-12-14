@@ -215,7 +215,7 @@ Enter creates the session and attaches.
 
 In Machine mode each reachable host heading has a **+** button that opens this flow with that host chosen, the folder set to `~` and only that host's folders offered; Enter in the folder field creates at once.
 
-The form has a Claude / Shell choice (Alt+C / Alt+S). Shell runs nothing. The choice is remembered for the next time the form opens from **+**. New sessions and windows are named after the Name field (`new-session -n`, `new-window -n`).
+The form has a Claude / Shell choice (Alt+C / Alt+S). Shell runs nothing. On a Windows host there is a third choice, Cygwin (Alt+L), which types `C:\cygwin64\Cygwin.bat` into the shell; it is not remembered. The choice is remembered for the next time the form opens from **+**. New sessions and windows are named after the Name field (`new-session -n`, `new-window -n`).
 
 ### 6.6 Keys
 
@@ -244,7 +244,7 @@ On macOS, Cmd+Shift is accepted as an alternative to Ctrl+Shift. Every other key
 - PTY output is delivered to the frontend as binary over Tauri channels, batched per frame, with acknowledgement-based backpressure so a flood of output cannot freeze the UI.
 - Resize is debounced and propagated to the PTY; tmux follows the most recently active client's size.
 - Selection: with tmux mouse mode on, dragging selects in tmux and copies through OSC 52. Shift+drag does a native selection.
-- Font family, size and colour theme come from the settings file.
+- Font family, size and colour theme come from the settings file. `ui_scale` sizes the text outside the terminal (sidebar, header, dialogs); Ctrl+= and Ctrl+- size only the terminal.
 - Scrollback is tmux's. There is no native scrollbar for tmux sessions; ephemeral sessions use xterm.js scrollback.
 
 ## 8. Needs-attention
@@ -320,7 +320,7 @@ On Windows there is no tmux to hold the state. The hook script variant writes a 
 
 | File | Contents | Edited by |
 |---|---|---|
-| `config.toml` | Font, theme, key bindings, the host list (order, auto-connect), per-host overrides (tmux path, mouse mode), `hide_tmux_status`, open-session cap (default 8), pinning and notification switches | Me |
+| `config.toml` | Font, UI text size (`ui_scale`), theme, key bindings, the host list (order, auto-connect), per-host overrides (tmux path, mouse mode), `hide_tmux_status`, open-session cap (default 8), pinning and notification switches | Me |
 | `state.json` | Last-viewed times, known folders per host, cached host kind and tmux path, window geometry, list mode, sidebar width / collapsed / auto-hide | The app |
 
 Location: `%APPDATA%\myterm\` on Windows, `~/Library/Application Support/myterm/` on macOS. No credentials are stored.

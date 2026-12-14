@@ -197,7 +197,7 @@
     flex-shrink: 0;
   }
   .detail {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     flex: 1;

@@ -23,9 +23,11 @@
   --host-login: #ffd43b; /* yellow */
   --host-down: #ff4d6d; /* red */
   --term-bg: #16181d;
+  /* Text size outside the terminal: ui_scale in settings. */
+  --ui-scale: 1;
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
 }
 
 * {
@@ -114,7 +116,7 @@ input {
   border: 0;
   border-bottom: 1px solid var(--border);
   outline: none;
-  font-size: 14px;
+  font-size: calc(14px * var(--ui-scale));
 }
 
 .dialog .list {
@@ -151,7 +153,7 @@ input {
 }
 
 .tag {
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--panel-2);
@@ -180,7 +182,7 @@ input {
 
 kbd {
   font-family: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
   color: var(--fg-dim);
   border: 1px solid var(--border);
   border-radius: 4px;

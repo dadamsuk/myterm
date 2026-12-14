@@ -321,7 +321,7 @@
   }
   .dialog.phone .icon {
     padding: 6px 9px;
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
   }
   .icon.on {
     background: var(--selected);
@@ -340,7 +340,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--ui-scale));
     color: var(--fg-dim);
     flex: 1 1 140px;
     min-width: 0;
@@ -359,7 +359,7 @@
   }
   /* 16 px stops the phone zooming in on a focused field. */
   .dialog.phone input:not([type]) {
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
   }
   .details input:focus {
     border-color: var(--accent);
@@ -375,7 +375,7 @@
   .key {
     padding: 10px 14px;
     border-top: 1px solid var(--border);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.5;
   }
   .khead {
@@ -393,7 +393,7 @@
     border-radius: 6px;
     padding: 6px 8px;
     margin-bottom: 6px;
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
   }
   .head {
     display: flex;
@@ -402,7 +402,7 @@
     padding: 12px 14px 8px;
   }
   .title {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     font-weight: 600;
   }
   .rows {
@@ -426,7 +426,7 @@
   .grip {
     cursor: grab;
     color: var(--fg-faint);
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     letter-spacing: -2px;
     padding: 0 2px;
     touch-action: none;
@@ -449,7 +449,7 @@
     padding: 0;
     text-align: left;
     color: var(--fg-faint);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -462,7 +462,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--fg-dim);
     flex-shrink: 0;
     cursor: pointer;
@@ -474,7 +474,7 @@
     cursor: pointer;
     padding: 2px 5px;
     border-radius: 4px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
   .icon:hover:not(:disabled) {
     background: var(--panel-2);
@@ -485,7 +485,7 @@
     cursor: default;
   }
   .icon.x {
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
   }
   .add {
     display: flex;
@@ -516,14 +516,14 @@
     gap: 5px;
     align-items: center;
     padding: 0 14px 10px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   .chip {
     background: var(--panel-2);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 1px 9px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     cursor: pointer;
   }
   .chip:hover {
@@ -531,7 +531,7 @@
   }
   .foot {
     padding: 8px 14px 12px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.5;
     border-top: 1px solid var(--border);
   }
@@ -547,6 +547,6 @@
     text-decoration: underline;
   }
   code {
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--ui-scale));
   }
 </style>

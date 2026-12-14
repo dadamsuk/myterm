@@ -187,6 +187,9 @@ impl Keeper {
                 format!("claude --rc \"{}\"\r", name.replace('"', ""))
             };
             (&con.input).write_all(line.as_bytes())?;
+        } else if req["kind"].as_str() == Some("cygwin") {
+            // Typed too: the session is listed as a shell, and is one when Cygwin exits.
+            (&con.input).write_all(format!("{}\r", crate::config::CYGWIN).as_bytes())?;
         }
         let mut reader = con.output.try_clone()?;
         let (out, _) = broadcast::channel(1024);

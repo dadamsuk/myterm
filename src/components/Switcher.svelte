@@ -43,15 +43,15 @@
     opacity: 0.5;
   }
   .sess {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
   }
   .path {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     flex: 1;
   }
   .t {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
   }
 </style>

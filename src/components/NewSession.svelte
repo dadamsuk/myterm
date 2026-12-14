@@ -21,10 +21,11 @@
     "local";
 
   // Claude or a plain shell; defaults to the last choice made here.
-  let kind = $state<"claude" | "shell">(untrack(() => initialKind) ?? app.newKind);
-  function setKind(k: "claude" | "shell") {
-    kind = k;
-    app.newKind = k;
+  // Cygwin is offered on Windows hosts only, and is not remembered.
+  let picked = $state<"claude" | "shell" | "cygwin">(untrack(() => initialKind) ?? app.newKind);
+  function setKind(k: "claude" | "shell" | "cygwin") {
+    picked = k;
+    if (k !== "cygwin") app.newKind = k;
     inputs[field]?.focus();
   }
 
@@ -41,6 +42,9 @@
 
   let inputs: HTMLInputElement[] = $state([]);
   let target = $derived(windowTarget(host));
+  let windows = $derived(hosts.find((h) => h.alias === host)?.os === "Windows");
+  let kind = $derived(picked === "cygwin" && !windows ? "shell" : picked);
+  const running = (k: typeof kind) => (k === "claude" ? "Claude" : k === "cygwin" ? "Cygwin" : "a shell");
 
   const isPathMode = (s: string) => /^[~/]/.test(s) || /^[A-Za-z]:[\\/]/.test(s);
   let pathMode = $derived(isPathMode(folder));
@@ -114,7 +118,6 @@
       return;
     }
     busy = true;
-    app.newKind = kind;
     await createSession(host, folder.trim(), n, kind);
     busy = false;
   }
@@ -129,6 +132,9 @@
     if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyC" || e.code === "KeyS")) {
       e.preventDefault();
       setKind(e.code === "KeyC" ? "claude" : "shell");
+    } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyL" && windows) {
+      e.preventDefault();
+      setKind("cygwin");
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       move(1, list.length);
@@ -176,8 +182,12 @@
           title="Alt+C">Claude</button>
         <button role="radio" aria-checked={kind === "shell"} class:on={kind === "shell"} onclick={() => setKind("shell")}
           title="Alt+S">Shell</button>
+        {#if windows}
+          <button role="radio" aria-checked={kind === "cygwin"} class:on={kind === "cygwin"} onclick={() => setKind("cygwin")}
+            title="Alt+L: runs C:\cygwin64\Cygwin.bat">Cygwin</button>
+        {/if}
       </div>
-      <span class="faint keyhint">Alt+C / Alt+S</span>
+      <span class="faint keyhint">Alt+C / Alt+S{windows ? " / Alt+L" : ""}</span>
     </div>
     <label class:on={field === 0}>
       <span>Folder</span>
@@ -218,7 +228,7 @@
     <div class="list">
       {#if field === 0 && preset}
         <div class="hint dim">
-          <kbd>Enter</kbd> creates {target ? "a window" : "a session"} running {kind === "claude" ? "Claude" : "a shell"} in <b>{(sel >= 0 && folderItems[sel]?.path) || folder || "~"}</b>
+          <kbd>Enter</kbd> creates {target ? "a window" : "a session"} running {running(kind)} in <b>{(sel >= 0 && folderItems[sel]?.path) || folder || "~"}</b>
           on <b>{host}</b>{#if target} (tmux session <b>{target.display_name}</b>){/if}
         </div>
       {/if}
@@ -247,7 +257,7 @@
         {/each}
       {:else}
         <div class="hint dim">
-          <kbd>Enter</kbd> creates {kind === "claude" ? `claude --rc '${name || "…"}'` : "a shell"} in
+          <kbd>Enter</kbd> creates {kind === "claude" ? `claude --rc '${name || "…"}'` : running(kind)} in
           <b>{folder || "~"}</b> on <b>{host}</b>
           {#if target}<br />as a new window in tmux session <b>{target.display_name}</b>{/if}
           {#if hosts.find((h) => h.alias === host)?.kind === "ephemeral"}<br /><span class="warn">Ephemeral: it ends when the app quits or the connection drops.</span>{/if}
@@ -284,7 +294,7 @@
     border-radius: 4px;
     cursor: pointer;
     color: var(--fg-dim);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 500;
   }
   .kinds button.on {
@@ -292,7 +302,7 @@
     color: var(--fg);
   }
   .keyhint {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale));
     font-weight: 400;
     margin-left: auto;
   }
@@ -305,7 +315,7 @@
   label span {
     width: 52px;
     color: var(--fg-dim);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   label.on span {
     color: var(--accent);

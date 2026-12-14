@@ -58,7 +58,7 @@
 
 <style>
   header {
-    height: 34px;
+    height: calc(34px * var(--ui-scale));
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -71,7 +71,7 @@
     -webkit-app-region: drag;
   }
   header.phone {
-    height: 42px;
+    height: calc(42px * var(--ui-scale));
   }
   /* Too little room on a phone for the folder. */
   header.phone .cwd {
@@ -95,14 +95,14 @@
   }
   .win {
     color: var(--fg-faint);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
   .tag.eph {
     color: var(--yellow);
   }
   .cwd {
     color: var(--fg-faint);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
@@ -112,7 +112,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--fg-dim);
   }
   .state.permission {
@@ -120,7 +120,7 @@
   }
   .conn {
     margin-left: auto;
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--ui-scale));
     color: var(--fg-faint);
   }
   .conn.bad {

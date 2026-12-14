@@ -79,7 +79,7 @@
     border-bottom: 1px solid var(--border);
   }
   .title {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     font-weight: 600;
   }
   .grow {
@@ -91,7 +91,7 @@
   .error {
     padding: 8px 12px;
     color: #f7768e;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     white-space: pre-wrap;
     border-bottom: 1px solid var(--border);
   }
@@ -105,7 +105,7 @@
     background: var(--bg);
     color: var(--fg);
     font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
     tab-size: 2;
   }
