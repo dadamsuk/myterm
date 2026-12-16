@@ -224,6 +224,7 @@ The form has a Claude / Shell choice (Alt+C / Alt+S). Shell runs nothing. On a W
 | Ctrl+Shift+O | Quick switcher |
 | Ctrl+Shift+P | Command palette |
 | Ctrl+Shift+N | New Claude session |
+| Ctrl+Shift+Alt+N | From any app, not only MyTerm: bring MyTerm forward with a new shell on `local`, in the home folder (`keys.global_new_local`; `""` turns it off; desktop only) |
 | Ctrl+Shift+B | Collapse or dock the sidebar (in auto-hide mode: show or hide it) |
 | Ctrl+Alt+B | Bring out the hidden sidebar over the terminal, or put it away |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste (Cmd+C / Cmd+V on macOS) |

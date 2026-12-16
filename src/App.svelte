@@ -6,7 +6,7 @@
   import { activeRow, activeWindow, app, isMac, sessionByKey, sidebarRows, toast, windowKey } from "./lib/store.svelte";
   import { terminals } from "./lib/terminals";
   import { matches, parseBinding } from "./lib/keys";
-  import { activateRow, autostartSaved, peekSidebar, showPhoneTerminal, toggleSidebar } from "./lib/actions";
+  import { activateRow, autostartSaved, createSession, peekSidebar, showPhoneTerminal, toggleSidebar } from "./lib/actions";
   import KeyBar from "./components/KeyBar.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import Header from "./components/Header.svelte";
@@ -204,6 +204,16 @@
       unlisten.push(listen<Snapshot>("snapshot", (ev) => applySnapshot(ev.payload)));
       unlisten.push(listen<{ config: Config; error: string | null }>("config", (ev) => applyConfig(ev.payload.config, ev.payload.error)));
       unlisten.push(listen<number>("confirm-quit", (ev) => (app.overlay = { kind: "confirm-quit", count: ev.payload })));
+      // The system-wide shortcut (keys.global_new_local): a shell on this
+      // machine, in the home folder. The backend has already raised the window.
+      unlisten.push(
+        listen("new-local-terminal", () => {
+          app.overlay = null;
+          app.menu = null;
+          app.termMenu = null;
+          createSession("local", "~", "shell", "shell");
+        }),
+      );
       // Known folders grow as the backend sees sessions; refresh occasionally.
       setInterval(async () => {
         try {

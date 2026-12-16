@@ -8,6 +8,7 @@ export interface Keys {
   paste: string;
   toggle_sidebar: string;
   peek_sidebar: string;
+  global_new_local: string;
 }
 
 /** One `[[host]]` entry in config.toml. */

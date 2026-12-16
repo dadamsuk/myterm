@@ -386,10 +386,57 @@ fn reload_config(app: &Arc<App>) {
     let changed = *app.config.read().unwrap() != cfg;
     *app.config_error.lock().unwrap() = error.clone();
     if changed {
+        #[cfg(desktop)]
+        let old_key = app.config.read().unwrap().keys.global_new_local.clone();
         *app.config.write().unwrap() = cfg.clone();
         app.sync_hosts();
+        #[cfg(desktop)]
+        if old_key != cfg.keys.global_new_local {
+            if let Some(msg) = register_global_keys(&app.handle, &old_key, &cfg.keys.global_new_local) {
+                add_config_error(app, msg);
+            }
+        }
     }
+    let error = app.config_error.lock().unwrap().clone();
     let _ = app.handle.emit("config", serde_json::json!({ "config": cfg, "error": error }));
+}
+
+/// The system-wide shortcut for a new local terminal: works while another
+/// app is in front. Replaces `old` (if registered) with `new`; "" is none.
+/// Returns why `new` could not be registered (bad name, or another app holds it).
+#[cfg(desktop)]
+fn register_global_keys(handle: &tauri::AppHandle, old: &str, new: &str) -> Option<String> {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+    let gs = handle.global_shortcut();
+    if !old.trim().is_empty() {
+        let _ = gs.unregister(old.trim());
+    }
+    if new.trim().is_empty() {
+        return None;
+    }
+    gs.register(new.trim()).err().map(|e| format!("keys.global_new_local = \"{new}\": {e}"))
+}
+
+/// Adds a message to the config error the page shows.
+#[cfg(desktop)]
+fn add_config_error(app: &App, msg: String) {
+    let mut e = app.config_error.lock().unwrap();
+    *e = Some(match e.take() {
+        Some(prev) => format!("{prev}\n{msg}"),
+        None => msg,
+    });
+}
+
+/// The global shortcut was pressed: bring the window forward and ask the
+/// page to open a shell on this machine.
+#[cfg(desktop)]
+fn on_global_new_local(handle: &tauri::AppHandle) {
+    if let Some(w) = handle.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+    let _ = handle.emit("new-local-terminal", ());
 }
 
 fn save_window(handle: &tauri::AppHandle, app: &App) {
@@ -475,6 +522,24 @@ pub fn run() {
                     }
                 }
                 let _ = w.show();
+            }
+
+            #[cfg(desktop)]
+            {
+                use tauri_plugin_global_shortcut::ShortcutState;
+                tauri_app.handle().plugin(
+                    tauri_plugin_global_shortcut::Builder::new()
+                        .with_handler(|handle, _shortcut, event| {
+                            if event.state() == ShortcutState::Pressed {
+                                on_global_new_local(handle);
+                            }
+                        })
+                        .build(),
+                )?;
+                let key = app.config.read().unwrap().keys.global_new_local.clone();
+                if let Some(msg) = register_global_keys(tauri_app.handle(), "", &key) {
+                    add_config_error(&app, msg);
+                }
             }
 
             let files = app.sync_hosts();

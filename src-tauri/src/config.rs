@@ -61,6 +61,8 @@ pub struct Keys {
     pub toggle_sidebar: String,
     /// Shows the sidebar while it is in auto-hide mode.
     pub peek_sidebar: String,
+    /// System-wide: opens a new shell on this machine from any app. Empty turns it off.
+    pub global_new_local: String,
 }
 
 impl Default for Keys {
@@ -73,6 +75,7 @@ impl Default for Keys {
             paste: "Ctrl+Shift+V".into(),
             toggle_sidebar: "Ctrl+Shift+B".into(),
             peek_sidebar: "Ctrl+Alt+B".into(),
+            global_new_local: "Ctrl+Shift+Alt+N".into(),
         }
     }
 }
@@ -269,6 +272,8 @@ const CONFIG_TEMPLATE: &str = r##"# myterm settings. Changes are picked up autom
 # paste = "Ctrl+Shift+V"
 # toggle_sidebar = "Ctrl+Shift+B"
 # peek_sidebar = "Ctrl+Alt+B"
+# Works from any app, not only when MyTerm is in front; "" turns it off.
+# global_new_local = "Ctrl+Shift+Alt+N"
 
 # [theme]
 # background = "#16181d"
@@ -577,6 +582,14 @@ pub fn save_state(s: &State) {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    #[test]
+    fn default_global_shortcut_parses() {
+        use std::str::FromStr;
+        let k = Keys::default().global_new_local;
+        assert!(tauri_plugin_global_shortcut::Shortcut::from_str(&k).is_ok(), "{k}");
+    }
+
     use super::*;
 
     #[test]
