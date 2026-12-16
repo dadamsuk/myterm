@@ -734,11 +734,12 @@ class TerminalManager {
     this.viewChanged();
   }
 
-  /** Detaches the least recently viewed tmux sessions beyond the cap. */
-  private evict() {
+  /** Detaches the least recently viewed tmux sessions beyond the cap;
+   *  never the one on screen, nor `keep` (just opened out of sight). */
+  private evict(keep?: string) {
     const cap = Math.max(1, app.config?.max_open_sessions ?? 8);
     const candidates = [...this.entries.values()]
-      .filter((e) => e.kind === "tmux" && e.key !== app.active)
+      .filter((e) => e.kind === "tmux" && e.key !== app.active && e.key !== keep)
       .sort((a, b) => a.lastShown - b.lastShown);
     let open = this.entries.size;
     for (const e of candidates) {
@@ -770,6 +771,74 @@ class TerminalManager {
       e.term.options.theme = themeOf(cfg);
     }
     this.fitActive();
+  }
+
+  // For the control API (remote.ts).
+
+  /** Attaches a session's terminal without putting it on screen, if it is
+   *  not open already. */
+  openInBackground(s: Session) {
+    if (this.entries.has(s.key)) return;
+    this.openHidden(s, Date.now());
+    this.evict(s.key);
+    this.viewChanged();
+  }
+
+  /** Waits until a terminal is connected and has drawn something. */
+  async whenReady(key: string, timeoutMs: number): Promise<boolean> {
+    const until = Date.now() + timeoutMs;
+    for (;;) {
+      const e = this.entries.get(key);
+      if (!e) return false;
+      if (e.pty !== null && e.lastOutput > 0) return true;
+      if (Date.now() > until) return false;
+      await sleep(100);
+    }
+  }
+
+  /** When output last arrived in a terminal (ms since the epoch), 0 if never. */
+  lastOutput(key: string): number {
+    return this.entries.get(key)?.lastOutput ?? 0;
+  }
+
+  /** Sends input as if typed. */
+  write(key: string, data: string) {
+    const e = this.entries.get(key);
+    if (!e) throw new Error(`No terminal open for ${key}`);
+    this.capture(e, data);
+    this.send(e, data);
+  }
+
+  /** Pastes text as the paste key does (bracketed, if the program asked). */
+  pasteText(key: string, text: string) {
+    const e = this.entries.get(key);
+    if (!e) throw new Error(`No terminal open for ${key}`);
+    e.term.paste(text);
+  }
+
+  /** The program has asked for application cursor keys (arrows as ESC O x). */
+  appCursorKeys(key: string): boolean {
+    return !!this.entries.get(key)?.term.modes.applicationCursorKeysMode;
+  }
+
+  /** The text on screen, plus up to `scrollback` lines above it. */
+  screen(key: string, scrollback = 0) {
+    const e = this.entries.get(key);
+    if (!e) throw new Error(`No terminal open for ${key}`);
+    const b = e.term.buffer.active;
+    const top = Math.max(0, b.viewportY - Math.max(0, scrollback));
+    const end = b.viewportY + e.term.rows;
+    const lines: string[] = [];
+    for (let y = top; y < end; y++) lines.push(b.getLine(y)?.translateToString(true) ?? "");
+    while (lines.length && !lines[lines.length - 1]) lines.pop();
+    return {
+      text: lines.join("\n"),
+      cols: e.term.cols,
+      rows: e.term.rows,
+      cursor: { x: b.cursorX, y: b.cursorY },
+      /** A full-screen program (an editor, Claude Code) has the screen. */
+      alternate: b.type === "alternate",
+    };
   }
 
   runningEphemerals(): number {

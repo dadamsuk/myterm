@@ -322,9 +322,10 @@ On Windows there is no tmux to hold the state. The hook script variant writes a 
 | File | Contents | Edited by |
 |---|---|---|
 | `config.toml` | Font, UI text size (`ui_scale`), theme, key bindings, the host list (order, auto-connect), per-host overrides (tmux path, mouse mode), `hide_tmux_status`, open-session cap (default 8), pinning and notification switches | Me |
+| `api-token` | The control API's token (section 16), made when the API is first turned on | The app |
 | `state.json` | Last-viewed times, known folders per host, cached host kind and tmux path, window geometry, list mode, sidebar width / collapsed / auto-hide | The app |
 
-Location: `%APPDATA%\myterm\` on Windows, `~/Library/Application Support/myterm/` on macOS. No credentials are stored.
+Location: `%APPDATA%\myterm\` on Windows, `~/Library/Application Support/myterm/` on macOS; `MYTERM_DATA_DIR` names another folder, for running a second copy (a test build) with its own settings and state. No credentials are stored.
 
 ## 11. Technology
 
@@ -498,3 +499,44 @@ Last-viewed times and known folders are merged under the mapped names, the newer
 1. Sessions created by the app hide the tmux status bar (section 5.5); configurable.
 2. Killing a session never asks for confirmation.
 3. The cap on background connections is 8.
+
+## 16. Control API
+
+Other programs can drive MyTerm: a control surface (Loupedeck), a script, or an agent. Off by default:
+
+```toml
+[api]
+enabled = true
+port = 47811   # the default
+```
+
+- HTTP on 127.0.0.1 only. Every request except the command list needs the token in `api-token` (section 10): `Authorization: Bearer <token>`, or `?token=<token>` for a button that can only open a URL. A web page cannot read the token, so a page in a browser cannot drive the app.
+- `POST /api/<command>` with a JSON object of arguments, or `GET /api/<command>?arg=value` (a list argument is comma-separated). Answers are `{"ok": true, "result": ...}` or `{"ok": false, "error": "..."}` with a 4xx/5xx status.
+- `GET /api/commands` lists every command with its arguments (type, default, allowed values) and what it does, so an agent can find its own way. `GET /` explains the API and says where the token is.
+- The backend (`control.rs`) only listens and checks the token; the page answers (`src/lib/remote.ts`), using the same actions as clicks and keys, so a session started over the API is started as the New session dialog starts it. The window must be open (it may be minimised or behind others).
+- Turning `[api]` off or changing the port takes effect when config.toml is saved. A port already in use shows as a config error.
+
+Commands, by group:
+
+| Group | Commands |
+|---|---|
+| Discovery | `commands`, `get_state`, `list_hosts`, `list_sessions` |
+| Sessions | `new_session` (host, kind claude / shell / cygwin, dir, name), `select`, `select_next`, `select_previous`, `select_attention`, `rename`, `kill`, `list_saved`, `start_saved`, `copy_attach_command` |
+| Input | `send_text` (typed, Enter after unless `submit: false`; `paste` for multi-line), `send_keys` (`Enter`, `Ctrl+C`, `Shift+Tab`, `Up`, `F5`, ...), `read_screen`, `wait` (output quiet, or Claude not working) |
+| Terminal | `paste_clipboard`, `clear_terminal`, `reset_terminal_modes`, `refresh_terminal`, `zoom` |
+| Hosts | `reconnect_host`, `login_host` |
+| Window | `open_dialog` (switcher, palette, new_session, hosts, rename, save, hooks, settings), `close_dialog`, `set_list_mode`, `sidebar`, `toast`, `focus_window`, `open_settings` |
+
+A target names a row: its key from `list_sessions` (`host/slug:@3` for a tmux window), a session key, its name (with `host` to tell two apart; a name used twice is refused, not guessed), or its position in the sidebar. With no target, the row on screen. Input, reading and waiting work on a session that is not on screen: it is attached out of sight and what is on screen stays. A tmux window that is not current becomes current in its session, since tmux shows one window per session.
+
+Errors an action shows as a toast (an unreachable host, say) come back as the request's error. Not covered: quitting the app, and filling in dialogs field by field (`new_session` and the others do what the dialogs do).
+
+Example, from a shell on the same machine:
+
+```sh
+T=$(cat "$APPDATA/myterm/api-token")
+curl -s -H "Authorization: Bearer $T" -d '{"host":"local","kind":"shell","name":"build"}' http://127.0.0.1:47811/api/new_session
+curl -s -H "Authorization: Bearer $T" -d '{"target":"build","text":"make test"}' http://127.0.0.1:47811/api/send_text
+curl -s -H "Authorization: Bearer $T" -d '{"target":"build"}' http://127.0.0.1:47811/api/wait
+curl -s -H "Authorization: Bearer $T" -d '{"target":"build"}' http://127.0.0.1:47811/api/read_screen
+```

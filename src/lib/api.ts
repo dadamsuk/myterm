@@ -56,6 +56,8 @@ export interface Config {
   local_shell: string | null;
   saved?: SavedSession[];
   hosts?: Record<string, HostOverride>;
+  /** The control API (spec 16). */
+  api: { enabled: boolean; port: number };
 }
 
 export interface HostInfo {

@@ -1,5 +1,6 @@
 mod channel;
 mod config;
+mod control;
 pub(crate) mod files;
 mod hooks;
 mod hosts;
@@ -372,6 +373,28 @@ fn open_ssh_config(handle: tauri::AppHandle) -> R<()> {
     }
 }
 
+/// The page's answer to a control API request (control.rs).
+#[tauri::command]
+fn api_reply(
+    control: State<Arc<control::Control>>,
+    id: u64,
+    result: serde_json::Value,
+    error: Option<String>,
+    status: Option<u16>,
+) {
+    control.reply(id, result, error, status);
+}
+
+/// Brings the window to the front (control API `focus_window`).
+#[tauri::command]
+fn raise_window(handle: tauri::AppHandle) {
+    if let Some(w) = handle.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
 #[tauri::command]
 fn quit(app: tauri::AppHandle, st: State<Arc<App>>, quitting: State<Quitting>) {
     quitting.0.store(true, Ordering::SeqCst);
@@ -390,6 +413,9 @@ fn reload_config(app: &Arc<App>) {
         let old_key = app.config.read().unwrap().keys.global_new_local.clone();
         *app.config.write().unwrap() = cfg.clone();
         app.sync_hosts();
+        if let Some(msg) = app.handle.state::<Arc<control::Control>>().apply(&cfg.api) {
+            add_config_error(app, msg);
+        }
         #[cfg(desktop)]
         if old_key != cfg.keys.global_new_local {
             if let Some(msg) = register_global_keys(&app.handle, &old_key, &cfg.keys.global_new_local) {
@@ -418,7 +444,6 @@ fn register_global_keys(handle: &tauri::AppHandle, old: &str, new: &str) -> Opti
 }
 
 /// Adds a message to the config error the page shows.
-#[cfg(desktop)]
 fn add_config_error(app: &App, msg: String) {
     let mut e = app.config_error.lock().unwrap();
     *e = Some(match e.take() {
@@ -542,6 +567,12 @@ pub fn run() {
                 }
             }
 
+            let control = control::Control::new(tauri_app.handle().clone());
+            tauri_app.manage(control.clone());
+            if let Some(msg) = control.apply(&app.config.read().unwrap().api.clone()) {
+                add_config_error(&app, msg);
+            }
+
             let files = app.sync_hosts();
             start_watchers(app.clone(), files);
 
@@ -627,6 +658,8 @@ pub fn run() {
             config_path,
             open_config,
             open_ssh_config,
+            api_reply,
+            raise_window,
             quit
         ])
         .run(tauri::generate_context!())

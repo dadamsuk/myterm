@@ -89,3 +89,62 @@ describe("diffInput", () => {
     expect(diffInput("a🙂", "a")).toBe("\x7f");
   });
 });
+
+describe("keyBytes", async () => {
+  const { keyBytes } = await import("./keynames");
+  it("names plain and modified keys", () => {
+    expect(keyBytes("Enter")).toBe("\r");
+    expect(keyBytes("escape")).toBe("\x1b");
+    expect(keyBytes("Ctrl+C")).toBe("\x03");
+    expect(keyBytes("ctrl+[")).toBe("\x1b");
+    expect(keyBytes("Shift+Tab")).toBe("\x1b[Z");
+    expect(keyBytes("Shift+Enter")).toBe("\x1b\r");
+    expect(keyBytes("Alt+x")).toBe("\x1bx");
+    expect(keyBytes("y")).toBe("y");
+    expect(keyBytes("Shift+y")).toBe("Y");
+    expect(keyBytes("Alt++")).toBe("\x1b+");
+  });
+  it("follows the cursor-key mode and xterm modifiers", () => {
+    expect(keyBytes("Up")).toBe("\x1b[A");
+    expect(keyBytes("Up", true)).toBe("\x1bOA");
+    expect(keyBytes("Ctrl+Left", true)).toBe("\x1b[1;5D");
+    expect(keyBytes("PageDown")).toBe("\x1b[6~");
+    expect(keyBytes("Shift+Delete")).toBe("\x1b[3;2~");
+    expect(keyBytes("F1")).toBe("\x1bOP");
+    expect(keyBytes("F12")).toBe("\x1b[24~");
+  });
+  it("refuses what it does not know", () => {
+    expect(() => keyBytes("Hyper+A")).toThrow();
+    expect(() => keyBytes("Banana")).toThrow();
+    expect(() => keyBytes("Ctrl+1")).toThrow();
+  });
+});
+
+describe("coerceArgs", async () => {
+  const { coerceArgs } = await import("./apiargs");
+  const cmd = {
+    name: "t",
+    params: {
+      text: { type: "string" as const, description: "", required: true },
+      submit: { type: "boolean" as const, description: "", default: true },
+      n: { type: "number" as const, description: "" },
+      keys: { type: "string[]" as const, description: "" },
+      kind: { type: "string" as const, description: "", enum: ["a", "b"] },
+    },
+  };
+  it("converts query-string text to the declared types", () => {
+    expect(coerceArgs(cmd, { text: "hi", submit: "false", n: "3", keys: "Down, Enter" })).toEqual({
+      text: "hi",
+      submit: false,
+      n: 3,
+      keys: ["Down", "Enter"],
+    });
+    expect(coerceArgs(cmd, { text: "x" })).toEqual({ text: "x", submit: true });
+  });
+  it("refuses missing, unknown and malformed arguments", () => {
+    expect(() => coerceArgs(cmd, {})).toThrow(/needs "text"/);
+    expect(() => coerceArgs(cmd, { text: "x", txet: "y" })).toThrow(/no argument "txet"/);
+    expect(() => coerceArgs(cmd, { text: "x", n: "many" })).toThrow(/number/);
+    expect(() => coerceArgs(cmd, { text: "x", kind: "c" })).toThrow(/one of a, b/);
+  });
+});

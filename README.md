@@ -8,6 +8,7 @@ One list of every long-running terminal session across all your machines. See `S
 npm install
 npx tauri dev        # run the app
 npx tauri build      # installers in src-tauri/target/release/bundle
+MYTERM_DATA_DIR=/tmp/mt npx tauri dev   # a copy with its own settings and state, next to the installed app
 npm test             # frontend unit tests
 cd src-tauri && cargo test                                   # backend unit tests
 cd src-tauri && cargo test live -- --ignored --nocapture     # live check against ~/.ssh/config hosts
@@ -38,6 +39,8 @@ On the phone, config and keys live in the app's private folder. A debug build (`
 | `src-tauri/src/hooks.rs` | Claude Code hook scripts and `settings.json` merge |
 | `src-tauri/src/sshconfig.rs` | `~/.ssh/config` alias parsing with `Include`, for host suggestions |
 | `src-tauri/src/config.rs` | `config.toml` and `state.json` |
+| `src-tauri/src/control.rs` | Control API server (spec 16): token check, hands requests to the page |
+| `src/lib/remote.ts` | Control API commands, their arguments and the list `GET /api/commands` serves |
 | `src/lib/terminals.ts` | xterm.js instances, attach/reconnect, open-session cap, keys inside the terminal |
 | `src/lib/store.svelte.ts` | App state, attention rules, list ordering |
 | `src/components/` | Sidebar, header, switcher, palette, new-session flow, dialogs |

@@ -16,6 +16,11 @@ pub fn data_dir() -> PathBuf {
     if let Some(p) = DATA_DIR.get() {
         return p.clone();
     }
+    // A second copy with its own settings and state, e.g. a test build next
+    // to the installed app.
+    if let Some(p) = std::env::var_os("MYTERM_DATA_DIR").filter(|p| !p.is_empty()) {
+        return PathBuf::from(p);
+    }
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("myterm")
@@ -159,6 +164,24 @@ pub struct Config {
     /// Sessions to start again later (`[[saved]]` tables).
     #[serde(rename = "saved", skip_serializing_if = "Vec::is_empty")]
     pub saved: Vec<SavedSession>,
+    /// The control API, for other programs to drive the app (`[api]`).
+    pub api: ApiConfig,
+}
+
+/// `[api]`: a local HTTP API for other programs (a control surface, an
+/// agent). Off unless turned on; listens on 127.0.0.1 only and needs the
+/// token in `api-token` next to config.toml.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct ApiConfig {
+    pub enabled: bool,
+    pub port: u16,
+}
+
+impl Default for ApiConfig {
+    fn default() -> Self {
+        ApiConfig { enabled: false, port: 47811 }
+    }
 }
 
 impl Default for Config {
@@ -211,6 +234,7 @@ impl Default for Config {
             local_shell: None,
             hosts: HashMap::new(),
             saved: vec![],
+            api: ApiConfig::default(),
         }
     }
 }
@@ -274,6 +298,13 @@ const CONFIG_TEMPLATE: &str = r##"# myterm settings. Changes are picked up autom
 # peek_sidebar = "Ctrl+Alt+B"
 # Works from any app, not only when MyTerm is in front; "" turns it off.
 # global_new_local = "Ctrl+Shift+Alt+N"
+
+# [api]
+# Lets other programs (a control surface, an agent) drive MyTerm over HTTP on
+# 127.0.0.1. Requests need the token in the api-token file next to this one.
+# GET http://127.0.0.1:47811/ describes the API.
+# enabled = false
+# port = 47811
 
 # [theme]
 # background = "#16181d"

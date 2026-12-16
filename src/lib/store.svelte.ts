@@ -58,8 +58,13 @@ export const app = $state({
 
 export const isMac = () => app.platform === "macos";
 
+/** Every toast, counted: the control API reports an error an action showed. */
+export const toastLog = { seq: 0, last: null as { text: string; error: boolean } | null };
+
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export function toast(text: string, error = false) {
+  toastLog.seq++;
+  toastLog.last = { text, error };
   app.toast = { text, error };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (app.toast = null), error ? 6000 : 2500);

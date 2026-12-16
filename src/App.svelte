@@ -5,6 +5,7 @@
   import { api, type Config, type Snapshot } from "./lib/api";
   import { activeRow, activeWindow, app, isMac, sessionByKey, sidebarRows, toast, windowKey } from "./lib/store.svelte";
   import { terminals } from "./lib/terminals";
+  import { startRemote } from "./lib/remote";
   import { matches, parseBinding } from "./lib/keys";
   import { activateRow, autostartSaved, createSession, peekSidebar, showPhoneTerminal, toggleSidebar } from "./lib/actions";
   import KeyBar from "./components/KeyBar.svelte";
@@ -203,6 +204,8 @@
       app.ready = true;
       unlisten.push(listen<Snapshot>("snapshot", (ev) => applySnapshot(ev.payload)));
       unlisten.push(listen<{ config: Config; error: string | null }>("config", (ev) => applyConfig(ev.payload.config, ev.payload.error)));
+      // The control API (config [api]): requests from other programs.
+      unlisten.push(startRemote());
       unlisten.push(listen<number>("confirm-quit", (ev) => (app.overlay = { kind: "confirm-quit", count: ev.payload })));
       // The system-wide shortcut (keys.global_new_local): a shell on this
       // machine, in the home folder. The backend has already raised the window.
